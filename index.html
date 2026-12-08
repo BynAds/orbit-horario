@@ -141,6 +141,7 @@ function openNewEvent(){
  $('eventEditor').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 window.editEvent=(id,date)=>{
+ showTab('agenda');
  const e=scheduleEvents.find(x=>x.id===id);if(!e)return;
  const ex=scheduleExceptions?.[id+'_'+date],weekly=(e.rrule||'').includes('FREQ=WEEKLY'),st=parseICSDate(e.start),en=parseICSDate(e.end);
  $('eventEditor').hidden=false;$('eventEditorTitle').textContent='Editar actividad';
