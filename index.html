@@ -217,8 +217,32 @@ $('importBtn').onclick=()=>$('icsFile').click();
 $('icsFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=await f.text(),parts=txt.split(/BEGIN:VEVENT[\r\n]+/).slice(1);let added=0;parts.forEach(p=>{let get=(key)=>{let m=p.match(new RegExp('^'+key+'(?:;[^:]*)?:(.*)$','m'));return m?m[1].trim():''};let s=get('DTSTART'),end=get('DTEND'),summary=get('SUMMARY');if(s&&end&&summary){scheduleEvents.push({id:crypto.randomUUID(),start:s,end,summary,rrule:get('RRULE'),description:get('DESCRIPTION')});added++}});save('scheduleEvents',scheduleEvents);alert(`Importados ${added} eventos a tu agenda editable.`);renderAll();e.target.value=''};
 $('exportBtn').onclick=()=>{let data={version:2,completed,notes,sessions,scheduleEvents,scheduleExceptions};let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='orbit-backup-'+fmtDate(new Date())+'.json';a.click();URL.revokeObjectURL(a.href)};
 // Supabase Auth: iniciar sesión, registrar cuenta y cargar datos remotos.
-$('signInBtn').onclick=async()=>{let email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){$('authMessage').textContent='Ingresa correo y contraseña.';return} $('authMessage').textContent='Ingresando…';let {data,error}=await sb.auth.signInWithPassword({email,password});if(error){$('authMessage').textContent=error.message;return}await activateUser(data.user)};
-$('signUpBtn').onclick=async()=>{let email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6){$('authMessage').textContent='Ingresa un correo y contraseña de al menos 6 caracteres.';return} $('authMessage').textContent='Creando cuenta…';let {data,error}=await sb.auth.signUp({email,password});if(error){$('authMessage').textContent=error.message;return}if(data.session)await activateUser(data.user);else $('authMessage').textContent='Cuenta creada. Revisa tu correo para confirmar y luego inicia sesión.'};
+const authRedirectUrl=`${location.origin}${location.pathname}`;
+$('signInBtn').onclick=async()=>{
+ const button=$('signInBtn');
+ let email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){$('authMessage').textContent='Ingresa correo y contraseña.';return}
+ button.disabled=true;$('signUpBtn').disabled=true;$('authMessage').textContent='Ingresando…';
+ try{
+  let {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error){$('authMessage').textContent=error.message;return}
+  await activateUser(data.user);
+ }catch(error){console.error('Error de inicio de sesión:',error);$('authMessage').textContent='No se pudo conectar con el servicio de acceso. Comprueba tu conexión e inténtalo de nuevo.'}
+ finally{button.disabled=false;$('signUpBtn').disabled=false}
+};
+$('signUpBtn').onclick=async()=>{
+ const button=$('signUpBtn');
+ let email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||password.length<6){$('authMessage').textContent='Ingresa un correo y contraseña de al menos 6 caracteres.';return}
+ button.disabled=true;$('signInBtn').disabled=true;$('authMessage').textContent='Creando cuenta…';
+ try{
+  let {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:authRedirectUrl}});
+  if(error){$('authMessage').textContent=error.message;return}
+  if(data.session)await activateUser(data.user);
+  else $('authMessage').textContent='Cuenta creada. Confirma el correo desde el enlace que te enviamos y luego inicia sesión en Orbit.';
+ }catch(error){console.error('Error de registro:',error);$('authMessage').textContent='No se pudo completar el registro. Comprueba tu conexión e inténtalo de nuevo.'}
+ finally{button.disabled=false;$('signInBtn').disabled=false}
+};
 async function activateUser(user){cloudUser=user;$('authPanel').style.display='none';$('logoutBtn').style.display='inline-block';await loadCloud();completed=load('completed',{});notes=load('notes',[]);sessions=load('sessions',[]);customEvents=load('customEvents',[]);scheduleEvents=load('scheduleEvents',null);scheduleExceptions=load('scheduleExceptions',{});ensureScheduleData();renderAll();}
 $('logoutBtn').onclick=async()=>{await syncCloud();await sb.auth.signOut();cloudUser=null;$('authPanel').style.display='flex';$('logoutBtn').style.display='none';setSyncStatus('☁ Sin iniciar sesión')};
 $('logoutBtn').style.display='none';sb.auth.getSession().then(async({data})=>{if(data.session)await activateUser(data.session.user)});
