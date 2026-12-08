@@ -139,7 +139,7 @@ window.editEvent=(id,date)=>{
  $('eventDay').value=day;$('eventRepeat').checked=weekly;
  $('eventRepeatWrap').hidden=weekly?false:true;$('eventDayWrap').hidden=!weekly;
  const until=(e.rrule.match(/UNTIL=(\d{8})/)||[])[1];$('eventUntil').value=until?until.slice(0,4)+'-'+until.slice(4,6)+'-'+until.slice(6,8):'';
- $('deleteEventBtn').hidden=false;$('eventEditorMessage').textContent=weekly?'Elige si el cambio afecta solo esta fecha o toda la serie semanal.':'Esta actividad ocurre una sola vez.';
+ $('deleteEventBtn').hidden=false;$('eventEditorMessage').textContent=weekly?'Elige si el cambio afecta solo esta fecha o toda la serie semanal.':'Esta actividad ocurre una sola vez.'; $('eventRepeatWrap').hidden=!weekly||$('eventScope').value==='occurrence'; $('eventDayWrap').hidden=!weekly||$('eventScope').value==='occurrence';
  $('eventEditor').scrollIntoView({behavior:'smooth',block:'nearest'});
 };
 window.deleteEvent=(id,date)=>{
@@ -156,7 +156,7 @@ $('cancelEventBtn').onclick=()=>{$('eventEditor').hidden=true};
 $('eventScope').onchange=()=>{
  const occurrence=$('eventScope').value==='occurrence';
  $('eventRepeatWrap').hidden=occurrence;$('eventDayWrap').hidden=occurrence;
- $('eventStartDate').disabled=occurrence;
+ $('eventStartDate').disabled=false;
 };
 $('eventRepeat').onchange=()=>{$('eventDayWrap').hidden=!$('eventRepeat').checked;$('eventUntil').disabled=!$('eventRepeat').checked};
 $('eventEditor').onsubmit=e=>{
@@ -167,9 +167,14 @@ $('eventEditor').onsubmit=e=>{
  if(old&&scope==='occurrence'){
   const oldDate=$('eventDate').value,newDate=$('eventStartDate').value,key=id+'_'+oldDate;
   if(!newDate){$('eventEditorMessage').textContent='Selecciona una fecha.';return;}
-  if(newDate!==oldDate)scheduleExceptions[key]={cancelled:true};
-  scheduleExceptions[id+'_'+newDate]={summary:title,description,startTime,endTime,date:newDate};
-  save('scheduleExceptions',scheduleExceptions);
+  if(newDate!==oldDate){
+   scheduleExceptions[key]={cancelled:true};
+   scheduleEvents.push({id:crypto.randomUUID(),summary:title,description,start:dateTimeICS(newDate,startTime),end:dateTimeICS(newDate,endTime),rrule:''});
+   save('scheduleEvents',scheduleEvents);save('scheduleExceptions',scheduleExceptions);
+  }else{
+   scheduleExceptions[key]={summary:title,description,startTime,endTime};
+   save('scheduleExceptions',scheduleExceptions);
+  }
  }else{
   const weekly=$('eventRepeat').checked,initialDate=$('eventStartDate').value;
   if(!initialDate){$('eventEditorMessage').textContent='Selecciona la fecha de inicio.';return;}
