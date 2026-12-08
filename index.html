@@ -59,7 +59,8 @@ async function loadCloud(){if(!cloudUser)return;setSyncStatus('☁ Cargando…')
 
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('orbit_'+k))??d}catch{return d}};
 const save=(k,v)=>{localStorage.setItem('orbit_'+k,JSON.stringify(v));scheduleSync()};
-let completed=load('completed',{}), notes=load('notes',[]), sessions=load('sessions',[]), customEvents=load('customEvents',[]);\nlet scheduleEvents=load('scheduleEvents',null), scheduleExceptions=load('scheduleExceptions',{});
+let completed=load('completed',{}), notes=load('notes',[]), sessions=load('sessions',[]), customEvents=load('customEvents',[]);
+let scheduleEvents=load('scheduleEvents',null), scheduleExceptions=load('scheduleExceptions',{});
 let viewDate=new Date();viewDate.setHours(0,0,0,0);
 const fmtDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const parseICSDate=s=>{let m=s.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?/);return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)):null};
